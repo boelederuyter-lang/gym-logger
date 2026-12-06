@@ -1,4 +1,5 @@
 import { vibrate } from './audio';
+import { getSettings } from './settings';
 
 // Trillen bij records en als de rust voorbij is.
 //
@@ -19,6 +20,7 @@ function native(): NativeHaptics | undefined {
 
 /** Een feestelijk tikje bij een nieuw record. */
 export function hapticRecord() {
+  if (!getSettings().vibrate) return;
   const h = native();
   if (h) void h.notification({ type: 'SUCCESS' }).catch(() => {});
   else vibrate([40, 60, 40]);
@@ -26,6 +28,7 @@ export function hapticRecord() {
 
 /** Een duidelijke trilling als je rust voorbij is. */
 export function hapticRestDone() {
+  if (!getSettings().vibrate) return;
   const h = native();
   if (h) void h.notification({ type: 'WARNING' }).catch(() => {});
   else vibrate([200, 100, 200]);

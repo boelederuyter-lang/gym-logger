@@ -4,6 +4,7 @@ import { App } from './App';
 import { FigureGallery } from './dev/FigureGallery';
 import { syncLibrary } from './db';
 import { lang } from './i18n';
+import { initTheme } from './theme';
 import '@fontsource/barlow-condensed/600.css';
 import '@fontsource/barlow-condensed/700.css';
 import './styles.css';
@@ -13,6 +14,7 @@ navigator.storage?.persist?.();
 // Library names and tips follow the app language, so they are written to the database on start.
 void syncLibrary();
 document.documentElement.lang = lang();
+initTheme();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

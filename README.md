@@ -31,6 +31,15 @@ Elke telefoon heeft zijn eigen data, dus een vriend kan dezelfde link gebruiken.
 
 De app is in het Nederlands en het Engels. Hij volgt de taal van je telefoon (Nederlands als die op Nederlands staat, anders Engels); in **Instellingen → Taal** kies je zelf. Alle teksten staan in de code als `tr('Nederlands', 'English')` (zie `src/i18n.ts`); Engelse oefeningnamen en tips staan in `src/library/english.ts`.
 
+## Instellingen
+
+Via het tandwiel op het startscherm. Alles staat in `src/settings.ts` (bewaard in localStorage).
+
+- **Nieuwe oefeningen**: standaard sets, reps en rust voor oefeningen die je zelf toevoegt. "Auto" laat de app per oefening kiezen (`src/library/defaults.ts`). Buikoefeningen houden hun eigen aantal reps; coachschema's hun eigen plan.
+- **Tijdens je workout**: rusttimer automatisch starten, piepje, trillen, scherm aan houden.
+- **Gewichten**: stanggewicht en kleinste gewichtstap.
+- **Weergave**: thema (automatisch/licht/donker, `src/theme.ts`) en taal.
+
 ## Coach en trainingsschema
 
 Tabblad **Trainen → Schema**: een korte vragenlijst (doel, ervaring, dagen, tijd, materiaal, prioriteit, blessures, kracht) en de coach maakt je schema. Alles draait op je telefoon met vaste regels: geen AI, geen internet.

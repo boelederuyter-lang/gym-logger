@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { backupDue } from '../backup';
+import { DEFAULTS } from '../settings';
 
 const DAY = 24 * 60 * 60 * 1000;
 const now = Date.UTC(2026, 9, 18);
-const base = { barWeight: 20, weightStep: 2.5, restBeep: true };
+const base = DEFAULTS;
 
 describe('backupDue', () => {
   it('waits until something is logged', () => {

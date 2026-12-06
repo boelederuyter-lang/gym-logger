@@ -17,6 +17,7 @@ import { TemplateEditor } from './screens/TemplateEditor';
 import { initialTrainView, TrainScreen, type TrainView } from './screens/TrainScreen';
 import { WorkoutScreen } from './screens/WorkoutScreen';
 import { useWakeLock } from './wakeLock';
+import { useSettings } from './settings';
 import { tr } from './i18n';
 
 type Tab = 'home' | 'train' | 'history' | 'exercises';
@@ -66,7 +67,8 @@ export function App() {
   }
 
   const active = useLiveQuery(() => db.workouts.filter((w) => !w.endedAt).first(), []);
-  useWakeLock(!!active);
+  const { keepAwake } = useSettings();
+  useWakeLock(!!active && keepAwake);
 
   if (editingWorkout) {
     return withToast(

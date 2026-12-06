@@ -307,7 +307,7 @@ function ExerciseCard({
           `Superset ${superset.label}: on to ${next?.name ?? 'the next exercise'}`,
         ),
       );
-    } else {
+    } else if (settings.restAuto) {
       startRest(set.warmup ? Math.min(60, rest) : rest);
     }
     const fresh = await recomputePrs(workout.id, exerciseId);
