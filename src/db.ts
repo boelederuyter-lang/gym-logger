@@ -99,11 +99,19 @@ export interface WorkoutSet {
   pr?: PrInfo;
 }
 
+/** One weigh-in. Only the last one of a day counts. */
+export interface BodyWeight {
+  id: number;
+  date: number; // timestamp
+  kg: number;
+}
+
 export const db = new Dexie('gym-logger') as Dexie & {
   exercises: EntityTable<Exercise, 'id'>;
   templates: EntityTable<Template, 'id'>;
   workouts: EntityTable<Workout, 'id'>;
   sets: EntityTable<WorkoutSet, 'id'>;
+  bodyweights: EntityTable<BodyWeight, 'id'>;
 };
 
 db.version(1).stores({
@@ -116,6 +124,8 @@ db.version(1).stores({
 db.version(2)
   .stores({ exercises: '++id, name, muscle, slug' })
   .upgrade((tx) => tx.table('exercises').toCollection().modify(upgradeExercise));
+
+db.version(3).stores({ bodyweights: '++id, date' });
 
 /** Links an exercise from the first app version to the library, keeping its id (and thus its history). */
 function upgradeExercise(ex: Exercise) {
@@ -433,7 +443,24 @@ export async function addWarmupSets(workoutId: number, exerciseId: number, plann
 }
 
 /** Ends the workout; sets that were never ticked off are discarded. */
-export async function finishWorkout(workoutId: number) {
+/** After this long without a ticked-off set, a running workout counts as forgotten. */
+export const FORGOTTEN_AFTER = 3 * 60 * 60 * 1000;
+
+/** The moment of your last ticked-off set (or the start, if there is none). */
+export function lastActivity(w: Pick<Workout, 'startedAt'>, sets: Pick<WorkoutSet, 'done' | 'doneAt'>[]): number {
+  return Math.max(w.startedAt, ...sets.filter((s) => s.done).map((s) => s.doneAt ?? 0));
+}
+
+/**
+ * When to end a workout. Normally now; but if you forgot to finish it (nothing ticked off for
+ * hours), it ends at your last set, so it doesn't show up as a 20-hour workout.
+ */
+export function endTime(w: Pick<Workout, 'startedAt'>, sets: Pick<WorkoutSet, 'done' | 'doneAt'>[], now: number) {
+  const last = lastActivity(w, sets);
+  return now - last > FORGOTTEN_AFTER ? last : now;
+}
+
+export async function finishWorkout(workoutId: number, now = Date.now()) {
   await db.transaction('rw', db.workouts, db.sets, async () => {
     await db.sets
       .where('workoutId')
@@ -445,7 +472,7 @@ export async function finishWorkout(workoutId: number) {
     const remaining = await db.sets.where('workoutId').equals(workoutId).toArray();
     const used = new Set(remaining.map((s) => s.exerciseId));
     await db.workouts.update(workoutId, {
-      endedAt: Date.now(),
+      endedAt: endTime(w, remaining, now),
       exerciseIds: w.exerciseIds.filter((id) => used.has(id)),
       supersets: cleanLinks(
         w.exerciseIds.filter((id) => used.has(id)),
@@ -479,11 +506,12 @@ export async function addToTemplate(templateId: number, exercises: Exercise[]) {
 }
 
 export async function exportData(): Promise<string> {
-  const [exercises, templates, workouts, sets] = await Promise.all([
+  const [exercises, templates, workouts, sets, bodyweights] = await Promise.all([
     db.exercises.toArray(),
     db.templates.toArray(),
     db.workouts.toArray(),
     db.sets.toArray(),
+    db.bodyweights.toArray(),
   ]);
   const plan = getPlan();
   return JSON.stringify({
@@ -493,6 +521,7 @@ export async function exportData(): Promise<string> {
     templates,
     workouts,
     sets,
+    bodyweights,
     plan,
     profiel: getProfiel(),
   });
@@ -502,12 +531,19 @@ export async function importData(json: string) {
   const data = JSON.parse(json);
   if (data.version !== 1 && data.version !== 2) throw new Error(tr('Onbekend bestandsformaat', 'Unknown file format'));
   if (data.version === 1) data.exercises.forEach(upgradeExercise);
-  await db.transaction('rw', [db.exercises, db.templates, db.workouts, db.sets], async () => {
-    await Promise.all([db.exercises.clear(), db.templates.clear(), db.workouts.clear(), db.sets.clear()]);
+  await db.transaction('rw', [db.exercises, db.templates, db.workouts, db.sets, db.bodyweights], async () => {
+    await Promise.all([
+      db.exercises.clear(),
+      db.templates.clear(),
+      db.workouts.clear(),
+      db.sets.clear(),
+      db.bodyweights.clear(),
+    ]);
     await db.exercises.bulkAdd(data.exercises);
     await db.templates.bulkAdd(data.templates);
     await db.workouts.bulkAdd(data.workouts);
     await db.sets.bulkAdd(data.sets);
+    await db.bodyweights.bulkAdd(data.bodyweights ?? []);
   });
   await syncLibrary();
   if (data.plan) restorePlan(data.plan);

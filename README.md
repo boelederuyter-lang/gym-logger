@@ -16,8 +16,10 @@ Een snelle, overzichtelijke workout-logger voor de iPhone. Het is een PWA: je op
 - **PR's**: zwaarste gewicht, beste geschatte 1RM en meeste reps, met een gouden banner en een trofee op de set.
 - **Warming-up sets**: automatisch berekend vanuit je werkgewicht.
 - **Voortgang**: grafieken per oefening (1RM, zwaarste gewicht, volume of reps) met periodes en een tabel. Afgeronde workouts kun je achteraf bewerken.
+- **Lichaamsgewicht**: onder Voortgang → Gewicht. Eén meting per dag, met grafiek en het verschil over 30 dagen. De coach gebruikt je nieuwste gewicht.
+- **Vergeten af te ronden?** Staat een workout al uren open zonder afgevinkte set, dan opent de app op het startscherm en rondt hij hem af op het moment van je laatste set (geen workout van 20 uur in je geschiedenis).
 - **Oefeningenbibliotheek**: 129 oefeningen met een geanimeerd poppetje, uitvoeringstip, aliassen en je eigen notitie.
-- **Offline**: alles staat lokaal op je telefoon. Eén keer per week vraagt de app om een backup (bewaar hem in iCloud Drive); export en import staan ook onder ⚙︎.
+- **Offline**: alles staat lokaal op je telefoon. Eén keer per week vraagt de app om een backup (bewaar hem in iCloud Drive); export en import staan ook onder ⚙︎, plus een CSV-export voor Numbers, Excel of Google Sheets.
 
 ## Op je iPhone zetten
 

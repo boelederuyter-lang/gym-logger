@@ -10,9 +10,10 @@ import { Thumb } from '../components/Thumb';
 import { fmtMetric, isWeighted, metricValue } from '../progress';
 import { loadSessions } from '../sessions';
 import { locale, tr } from '../i18n';
+import { BodyWeightView } from '../components/BodyWeight';
 
 export function HistoryScreen({ onOpen }: { onOpen: (id: number) => void }) {
-  const [view, setView] = useState<'workouts' | 'exercises'>('workouts');
+  const [view, setView] = useState<'workouts' | 'exercises' | 'body'>('workouts');
   return (
     <div className="screen">
       <header className="page-header">
@@ -26,8 +27,17 @@ export function HistoryScreen({ onOpen }: { onOpen: (id: number) => void }) {
           <button className={view === 'exercises' ? 'active' : ''} onClick={() => setView('exercises')}>
             {tr('Per oefening', 'By exercise')}
           </button>
+          <button className={view === 'body' ? 'active' : ''} onClick={() => setView('body')}>
+            {tr('Gewicht', 'Body weight')}
+          </button>
         </div>
-        {view === 'workouts' ? <WorkoutList onOpen={onOpen} /> : <ExerciseList />}
+        {view === 'workouts' ? (
+          <WorkoutList onOpen={onOpen} />
+        ) : view === 'exercises' ? (
+          <ExerciseList />
+        ) : (
+          <BodyWeightView />
+        )}
       </main>
     </div>
   );

@@ -1,8 +1,17 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, startWorkout, type Template, type Workout } from '../db';
+import {
+  db,
+  deleteWorkout,
+  FORGOTTEN_AFTER,
+  finishWorkout,
+  lastActivity,
+  startWorkout,
+  type Template,
+  type Workout,
+} from '../db';
 import { Icon } from '../components/Icon';
 import { Thumb } from '../components/Thumb';
-import { fmtDuration, volume } from '../format';
+import { fmtDate, fmtDuration, volume } from '../format';
 import { defaultsFor } from '../library/defaults';
 import { estimateMinutes, relativeDay, startOfWeek, weekDays, weekStreak } from '../stats';
 import { useNow } from '../useNow';
@@ -28,6 +37,25 @@ export function HomeScreen({ active, onOpenWorkout, onOpenSettings, onNewTemplat
   const now = useNow(60_000);
   const plan = usePlan();
   const settings = useSettings();
+  // Forgot to finish? Then the workout has been open for hours without a ticked-off set.
+  const activeSets = useLiveQuery(
+    async () => (active ? db.sets.where('workoutId').equals(active.id).toArray() : []),
+    [active?.id],
+  );
+  const lastSetAt = active && activeSets ? lastActivity(active, activeSets) : undefined;
+  const forgotten = lastSetAt != null && now - lastSetAt > FORGOTTEN_AFTER;
+  const anyDone = !!activeSets?.some((s) => s.done);
+
+  async function closeForgotten() {
+    if (!active) return;
+    if (anyDone) {
+      await finishWorkout(active.id);
+      showToast(tr('Workout afgerond en bewaard', 'Workout finished and saved'));
+    } else {
+      await deleteWorkout(active.id);
+      showToast(tr('Lege workout verwijderd', 'Empty workout deleted'));
+    }
+  }
   const data = useLiveQuery(async () => {
     const finished = (await db.workouts.orderBy('startedAt').toArray()).filter((w) => w.endedAt);
     const weekStart = startOfWeek(Date.now());
@@ -129,7 +157,32 @@ export function HomeScreen({ active, onOpenWorkout, onOpenSettings, onNewTemplat
             </div>
           </section>
         )}
-        {active && (
+        {active && forgotten && (
+          <section className="card backup-card">
+            <span className="eyebrow">{tr('Workout nog open', 'Workout still open')}</span>
+            <strong className="block card-title">{active.name}</strong>
+            <p className="small muted">
+              {anyDone
+                ? tr(
+                    `Vergeten af te ronden? Je laatste set was ${fmtDate(lastSetAt!)} om ${new Date(lastSetAt!).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })}. De workout eindigt dan op dat moment.`,
+                    `Forgot to finish? Your last set was ${fmtDate(lastSetAt!)} at ${new Date(lastSetAt!).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })}. The workout will end at that moment.`,
+                  )
+                : tr(
+                    'Deze workout staat al uren open zonder afgevinkte sets.',
+                    'This workout has been open for hours without any ticked-off sets.',
+                  )}
+            </p>
+            <div className="row-buttons">
+              <button className="btn primary" onClick={closeForgotten}>
+                {anyDone ? tr('Afronden', 'Finish') : tr('Verwijderen', 'Delete')}
+              </button>
+              <button className="btn ghost" onClick={onOpenWorkout}>
+                {tr('Verder trainen', 'Keep training')}
+              </button>
+            </div>
+          </section>
+        )}
+        {active && !forgotten && (
           <button className="card active-card" onClick={onOpenWorkout}>
             <span className="grow">
               <span className="eyebrow">{tr('Workout bezig', 'Workout in progress')}</span>

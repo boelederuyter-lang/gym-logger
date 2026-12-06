@@ -2125,3 +2125,30 @@ h3 {
   text-align: center;
   font-weight: 700;
 }
+
+/* Body weight */
+.weigh-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.weigh-row label {
+  position: relative;
+}
+.weigh-row input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 40px 12px 14px;
+  border-radius: 14px;
+  font-size: 20px;
+  min-height: var(--tap);
+}
+.weigh-row label small {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}

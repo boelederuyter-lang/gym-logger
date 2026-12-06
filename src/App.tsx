@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useState, type ReactNode } from 'react';
-import { db } from './db';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { db, FORGOTTEN_AFTER, lastActivity } from './db';
 import { SummarySheet } from './components/SummarySheet';
 import { RestBar } from './components/RestBar';
 import { Icon, type IconName } from './components/Icon';
@@ -69,6 +69,21 @@ export function App() {
   const active = useLiveQuery(() => db.workouts.filter((w) => !w.endedAt).first(), []);
   const { keepAwake } = useSettings();
   useWakeLock(!!active && keepAwake);
+
+  // A workout left open for hours was probably forgotten: start on the home screen, where
+  // a card offers to finish it at the time of your last set.
+  const checkedForgotten = useRef(false);
+  useEffect(() => {
+    if (!active || checkedForgotten.current) return;
+    checkedForgotten.current = true;
+    void db.sets
+      .where('workoutId')
+      .equals(active.id)
+      .toArray()
+      .then((sets) => {
+        if (Date.now() - lastActivity(active, sets) > FORGOTTEN_AFTER) setWorkoutOpen(false);
+      });
+  }, [active]);
 
   if (editingWorkout) {
     return withToast(

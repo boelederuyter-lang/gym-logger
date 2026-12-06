@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { importData } from '../db';
-import { shareBackup } from '../backup';
+import { shareBackup, shareCsv } from '../backup';
 import { relativeDay } from '../stats';
 import { showToast } from '../toast';
 import { Sheet } from '../components/Sheet';
@@ -201,6 +201,15 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
             {tr('Importeren', 'Import')}
           </button>
         </div>
+        <button className="btn ghost block" onClick={() => void shareCsv()}>
+          {tr('Exporteer als spreadsheet (CSV)', 'Export as spreadsheet (CSV)')}
+        </button>
+        <p className="small muted">
+          {tr(
+            'Alle sets in een tabel, voor Numbers, Excel of Google Sheets. Om terug te zetten gebruik je de backup hierboven.',
+            'All sets in a table, for Numbers, Excel or Google Sheets. To restore, use the backup above.',
+          )}
+        </p>
         <input
           ref={fileRef}
           type="file"
